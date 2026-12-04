@@ -5,6 +5,7 @@ description = "Scrub secrets and PII from Recall exports and publish datasets"
 edition = "2024"
 license = "MIT"
 publish = false
+repository = "https://github.com/recall-org/recall-publish"
 
 [dependencies]
 anyhow = "1"

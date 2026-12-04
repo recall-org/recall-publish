@@ -58,7 +58,7 @@ manifest.
 
 ## Requirements
 
-`gitleaks`, `uv`, and the `hf` CLI on PATH, plus Recall 0.6.0 or newer. The
+`gitleaks`, `uv`, and the `hf` CLI on PATH, plus Recall 1.0.0-rc.1 or newer. The
 redaction environment lives under the Recall data directory and is created by
 `doctor --install`.
 
@@ -75,3 +75,22 @@ A contributor name written in prose can therefore reach the published dataset.
 Set `allow.presidio_entities` to an empty list to redact named entities and
 accept the noise. Gitleaks secrets and every pattern-backed entity are redacted
 either way, and the published manifest records which entity types were not.
+
+## Build and release
+
+Build and test this standalone repository:
+
+```sh
+cargo build --locked --release
+cargo test --locked
+cargo run --locked -- --recall-extension-manifest
+cargo run --locked -- --help
+```
+
+The binary is `target/release/recall-publish` (`.exe` on Windows).
+Keep `python/` in the source tree because the binary embeds the redaction environment files.
+
+The release workflow uses a `v<version>` tag that matches `Cargo.toml`.
+It builds Linux x86_64, macOS x86_64, macOS arm64, and Windows x86_64 archives with `checksums.txt`.
+The `catalog-sync.yml` workflow in [recall-org/extensions](https://github.com/recall-org/extensions) updates the registry after release.
+This repository keeps version 0.1.1 during the split and does not create a release for the migration.
