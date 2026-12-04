@@ -32,6 +32,6 @@ Versions follow SemVer 2.0.0.
 Use `-alpha.N`, `-beta.N`, or `-rc.N` for prereleases.
 The release workflow accepts a `v<version>` tag that matches `Cargo.toml` and the extension manifest.
 The workflow builds four platform archives and publishes their SHA-256 digests.
-The `catalog-sync.yml` workflow in `recall-org/extensions` updates the registry after release.
+The `catalog-sync.yml` workflow in `recall-org/extensions` will update the registry after release once the registry migration is complete.
 Do not bump a version, create a tag, or publish a release without explicit authorization.
 Keep the extension protocol and minimum Recall version compatible with supported callers.

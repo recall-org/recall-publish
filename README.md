@@ -92,5 +92,5 @@ Keep `python/` in the source tree because the binary embeds the redaction enviro
 
 The release workflow uses a `v<version>` tag that matches `Cargo.toml`.
 It builds Linux x86_64, macOS x86_64, macOS arm64, and Windows x86_64 archives with `checksums.txt`.
-The `catalog-sync.yml` workflow in [recall-org/extensions](https://github.com/recall-org/extensions) updates the registry after release.
+The `catalog-sync.yml` workflow in [recall-org/extensions](https://github.com/recall-org/extensions) will update the registry after release once the registry migration is complete.
 This repository keeps version 0.1.1 during the split and does not create a release for the migration.
