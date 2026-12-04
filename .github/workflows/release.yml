@@ -103,26 +103,18 @@ jobs:
         with:
           targets: ${{ matrix.target }}
       - run: cargo build --locked --release --target ${{ matrix.target }}
-      - name: Package binary
+      - name: Package Unix binary
+        if: runner.os != 'Windows'
         shell: bash
         run: |
-          python3 - <<'PYTHON'
-          import os, tarfile, zipfile
-          from pathlib import Path
-          target, version = os.environ["BUILD_TARGET"], os.environ["VERSION"]
-          windows = "windows" in target
-          name = "recall-publish.exe" if windows else "recall-publish"
-          binary = Path("target") / target / "release" / name
-          destination = Path("dist")
-          destination.mkdir()
-          base = destination / f"recall-publish-v{version}-{target}"
-          if windows:
-              with zipfile.ZipFile(f"{base}.zip", "w", zipfile.ZIP_DEFLATED) as archive:
-                  archive.write(binary, arcname=name)
-          else:
-              with tarfile.open(f"{base}.tar.gz", "w:gz") as archive:
-                  archive.add(binary, arcname=name)
-          PYTHON
+          mkdir -p dist
+          COPYFILE_DISABLE=1 tar -C "target/${BUILD_TARGET}/release" -czf "dist/recall-publish-v${VERSION}-${BUILD_TARGET}.tar.gz" recall-publish
+      - name: Package Windows binary
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          Compress-Archive -Path "target/$env:BUILD_TARGET/release/recall-publish.exe" -DestinationPath "dist/recall-publish-v$env:VERSION-$env:BUILD_TARGET.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: recall-publish-${{ matrix.target }}
@@ -157,15 +149,28 @@ jobs:
       - name: Publish release
         shell: bash
         run: |
-          prerelease=false
-          latest=true
+          set -euo pipefail
+          assets=(
+            "dist/recall-publish-${RELEASE_TAG}-x86_64-unknown-linux-gnu.tar.gz"
+            "dist/recall-publish-${RELEASE_TAG}-x86_64-apple-darwin.tar.gz"
+            "dist/recall-publish-${RELEASE_TAG}-aarch64-apple-darwin.tar.gz"
+            "dist/recall-publish-${RELEASE_TAG}-x86_64-pc-windows-msvc.zip"
+            dist/checksums.txt
+          )
+          for asset in "${assets[@]}"; do
+            test -s "$asset"
+          done
+          flags=()
           if [[ "$RELEASE_TAG" == *-* ]]; then
-            prerelease=true
-            latest=false
+            flags+=(--prerelease --latest=false)
           fi
-          if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
-            gh release edit "$RELEASE_TAG" --prerelease="$prerelease" --latest="$latest"
-            gh release upload "$RELEASE_TAG" dist/* --clobber
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            if [[ "$(gh release view "$RELEASE_TAG" --json isDraft -q .isDraft)" != "true" ]]; then
+              echo "The release is already published; its assets cannot be replaced." >&2
+              exit 1
+            fi
+            gh release upload "$RELEASE_TAG" --clobber "${assets[@]}"
           else
-            gh release create "$RELEASE_TAG" dist/* --verify-tag --title "$RELEASE_TAG" --generate-notes --prerelease="$prerelease" --latest="$latest"
+            gh release create "$RELEASE_TAG" "${assets[@]}" --verify-tag --draft --title "$RELEASE_TAG" --generate-notes ${flags[@]+"${flags[@]}"}
           fi
+          gh release edit "$RELEASE_TAG" --draft=false ${flags[@]+"${flags[@]}"}
