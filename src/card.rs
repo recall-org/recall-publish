@@ -20,7 +20,7 @@ pub fn render(scope: &str, data_file: &str, manifest: &Value) -> String {
     out.push_str(&format!("# {scope}\n\n"));
     out.push_str(&format!(
         "Local AI coding sessions from the `{project}` project, exported and redacted with \
-         [Recall](https://github.com/samzong/Recall) and published by `{author}`.\n\n"
+         [Recall](https://github.com/recall-org/Recall) and published by `{author}`.\n\n"
     ));
 
     out.push_str("## Selection\n\n");
